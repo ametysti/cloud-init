@@ -1,0 +1,206 @@
+{
+  "updatedAt": "2026-12-26",
+  "haproxy": [
+    {
+      "branch": "3.5",
+      "latest": "3.5.2",
+      "eol": "2028-Q1",
+      "lts": false,
+      "debian": [
+        "trixie"
+      ],
+      "label": "3.5 (Debian 13)",
+      "default": false
+    },
+    {
+      "branch": "3.4",
+      "latest": "3.4.11",
+      "eol": "2031-Q2",
+      "lts": true,
+      "debian": [
+        "trixie"
+      ],
+      "label": "3.4 (LTS, Debian 13)",
+      "default": true
+    },
+    {
+      "branch": "3.3",
+      "latest": "3.3.21",
+      "eol": "2027-Q1",
+      "lts": false,
+      "debian": [
+        "trixie"
+      ],
+      "label": "3.3 (Debian 13)",
+      "default": false
+    },
+    {
+      "branch": "3.2",
+      "latest": "3.2.31",
+      "eol": "2030-Q2",
+      "lts": true,
+      "debian": [
+        "bookworm",
+        "trixie"
+      ],
+      "label": "3.2 (LTS, Debian 12/13)",
+      "default": false
+    },
+    {
+      "branch": "3.0",
+      "latest": "3.0.35",
+      "eol": "2029-Q2",
+      "lts": true,
+      "debian": [
+        "bookworm"
+      ],
+      "label": "3.0 (LTS, Debian 12)",
+      "default": false
+    }
+  ],
+  "nginx": [
+    {
+      "branch": "mainline",
+      "latest": "1.31.11",
+      "label": "Mainline (1.31.11)",
+      "default": true
+    },
+    {
+      "branch": "stable",
+      "latest": "1.30.9",
+      "label": "Stable (1.30.9)",
+      "default": false
+    }
+  ],
+  "caddy": {
+    "latest": "2.11.9"
+  },
+  "vinyl": {
+    "latest": "9.1.1",
+    "sha256": "697cf80e93d7bd107f43bb3e9ed2f17e0eb56e6eaa3f4ac4b4c51eefea008160"
+  },
+  "postgresql": [
+    {
+      "major": "19",
+      "latest": "19.0",
+      "eol": "2031-11",
+      "current": true,
+      "label": "19 (Current, 19.0, EOL 2031-11)",
+      "default": true
+    },
+    {
+      "major": "18",
+      "latest": "18.7",
+      "eol": "2030-11",
+      "current": false,
+      "label": "18 (18.7, EOL 2030-11)",
+      "default": false
+    },
+    {
+      "major": "17",
+      "latest": "17.12",
+      "eol": "2029-11",
+      "current": false,
+      "label": "17 (17.12, EOL 2029-11)",
+      "default": false
+    },
+    {
+      "major": "16",
+      "latest": "16.16",
+      "eol": "2028-11",
+      "current": false,
+      "label": "16 (16.16, EOL 2028-11)",
+      "default": false
+    },
+    {
+      "major": "15",
+      "latest": "15.20",
+      "eol": "2027-11",
+      "current": false,
+      "label": "15 (15.20, EOL 2027-11)",
+      "default": false
+    }
+  ],
+  "mariadb": [
+    {
+      "branch": "12.3",
+      "latest": "12.3.4",
+      "eol": "2029-06",
+      "lts": true,
+      "label": "12.3 (LTS, 12.3.4, EOL 2029-06)",
+      "default": true
+    },
+    {
+      "branch": "11.8",
+      "latest": "11.8.10",
+      "eol": "2028-06",
+      "lts": true,
+      "label": "11.8 (LTS, 11.8.10, EOL 2028-06)",
+      "default": false
+    },
+    {
+      "branch": "11.4",
+      "latest": "11.4.14",
+      "eol": "2029-05",
+      "lts": true,
+      "label": "11.4 (LTS, 11.4.14, EOL 2029-05)",
+      "default": false
+    },
+    {
+      "branch": "10.11",
+      "latest": "10.11.20",
+      "eol": "2028-02",
+      "lts": true,
+      "label": "10.11 (LTS, 10.11.20, EOL 2028-02)",
+      "default": false
+    }
+  ],
+  "clickhouse": [
+    {
+      "branch": "26.12",
+      "latest": "26.12.8.12",
+      "track": "stable",
+      "lts": false,
+      "label": "26.12 (Stable, 26.12.8.12)",
+      "default": false
+    },
+    {
+      "branch": "26.11",
+      "latest": "26.11.32.9",
+      "track": "stable",
+      "lts": false,
+      "label": "26.11 (Stable, 26.11.32.9)",
+      "default": false
+    },
+    {
+      "branch": "26.10",
+      "latest": "26.10.41.13",
+      "track": "stable",
+      "lts": false,
+      "label": "26.10 (Stable, 26.10.41.13)",
+      "default": false
+    },
+    {
+      "branch": "26.8",
+      "latest": "26.8.77.10",
+      "track": "lts",
+      "lts": true,
+      "label": "26.8 (LTS, 26.8.77.10)",
+      "default": true
+    },
+    {
+      "branch": "26.3",
+      "latest": "26.3.85.2",
+      "track": "lts",
+      "lts": true,
+      "label": "26.3 (LTS, 26.3.85.2)",
+      "default": false
+    }
+  ],
+  "nodeExporter": {
+    "latest": "1.13.1"
+  },
+  "restic": {
+    "latest": "0.20.0"
+  }
+}

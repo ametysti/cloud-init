@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cloud-init</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <div class="config-col">
+    <header>
+      <h1>cloud-init</h1>
+      <p class="subtitle">Generates <code>cloud-init.yaml</code> for Debian 12/13/14 and Ubuntu 22.04/24.04/26.04 LTS in your browser. Hardening defaults match <a href="https://github.com/ametysti/server-audit" target="_blank" rel="noopener noreferrer">server-audit</a>, which you can run afterwards to check the host.</p>
+    </header>
+
+    <nav class="section-nav" aria-label="Sections">
+      <a href="#sec-system">System</a>
+      <a href="#sec-security">Security</a>
+      <a href="#sec-firewall">Firewall &amp; CDN</a>
+      <a href="#sec-tailscale">Tailscale</a>
+      <a href="#sec-web">Web stack</a>
+      <a href="#sec-databases">Databases</a>
+      <a href="#sec-monitoring">Metrics</a>
+      <a href="#sec-backups">Backups</a>
+      <a href="#sec-alerts">Alerts</a>
+      <a href="#outputPanel" class="nav-yaml-link">View YAML</a>
+    </nav>
+
+    <form id="cfg">
+      <section class="card" id="sec-system">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">System</h2>
+            <p class="card-desc">Timezone, swap, IPv6 boot networking, unattended upgrades, and extra packages.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="stack">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="timezone">Timezone</label>
+                <select id="timezone"></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="swapMode">Swap</label>
+                <select id="swapMode">
+                  <option value="none">None</option>
+                  <option value="zram" selected>zram</option>
+                  <option value="swapfile">Swapfile (/swapfile)</option>
+                </select>
+              </div>
+            </div>
+            <div id="swapSizeOpts" class="collapse is-collapsed" aria-hidden="true">
+              <div class="collapse-inner">
+                <div class="field">
+                  <label class="field-label" for="swapSizeMb">Swapfile size (MB)</label>
+                  <input type="number" id="swapSizeMb" value="1024" min="256" max="16384">
+                </div>
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="switch-row">
+              <div class="switch-info">
+                <div class="switch-title-line">
+                  <label class="switch-label" for="ipv6Dns64">DNS64/NAT64 on IPv6-only hosts</label>
+                  <span class="tip">
+                    <button type="button" class="tip-btn" aria-label="About DNS64/NAT64" aria-describedby="tip-dns64">?</button>
+                    <span class="tip-box" id="tip-dns64" role="tooltip">Writes public DNS64 resolvers at boot when no global IPv4 address is present, so IPv6-only hosts can reach IPv4-only origins.</span>
+                  </span>
+                </div>
+                <p class="row-desc">Configures DNS64 resolvers when no global IPv4 address is found.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="ipv6Dns64" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div class="switch-info">
+                <div class="switch-title-line">
+                  <label class="switch-label" for="unattendedUpgrades">Unattended upgrades</label>
+                </div>
+                <p class="row-desc">Installs security and repository updates automatically.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="unattendedUpgrades" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div id="rebootOpts" class="collapse is-settled">
+              <div class="collapse-inner">
+                <div class="sub-group">
+                  <div class="switch-row">
+                    <div class="switch-info">
+                      <div class="switch-title-line">
+                        <label class="switch-label" for="autoReboot">Automatic reboot</label>
+                      </div>
+                      <p class="row-desc">Reboots when <code>/var/run/reboot-required</code> is present.</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="autoReboot" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <div id="rebootScheduleOpts" class="collapse is-settled">
+                    <div class="collapse-inner">
+                      <div class="stack">
+                        <div class="grid-2">
+                          <div class="field">
+                            <label class="field-label" for="rebootSchedule">Frequency</label>
+                            <select id="rebootSchedule">
+                              <option value="daily" selected>Every day</option>
+                              <option value="days">Specific days</option>
+                            </select>
+                          </div>
+                          <div class="field">
+                            <label class="field-label" for="rebootTime">Time (<span id="rebootTzLabel">UTC</span>)</label>
+                            <input type="time" id="rebootTime" value="04:00">
+                          </div>
+                        </div>
+                        <div id="rebootDaysOpts" class="collapse is-collapsed" aria-hidden="true">
+                          <div class="collapse-inner">
+                            <div class="stack">
+                              <div class="day-picker">
+                                <label class="day-cell"><input type="checkbox" name="rebootDay" value="Mon">Mon</label>
+                                <label class="day-cell"><input type="checkbox" name="rebootDay" value="Tue">Tue</label>
+                                <label class="day-cell"><input type="checkbox" name="rebootDay" value="Wed">Wed</label>
+                                <label class="day-cell"><input type="checkbox" name="rebootDay" value="Thu">Thu</label>
+                                <label class="day-cell"><input type="checkbox" name="rebootDay" value="Fri">Fri</label>
+                                <label class="day-cell"><input type="checkbox" name="rebootDay" value="Sat">Sat</label>
+                                <label class="day-cell"><input type="checkbox" name="rebootDay" value="Sun" checked>Sun</label>
+                              </div>
+                              <small id="rebootDaysWarn" class="warn"></small>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="field">
+              <label class="field-label" for="extraPackages">Extra apt packages</label>
+              <input type="text" id="extraPackages" value="" placeholder="vim htop tree bind9-dnsutils unzip" autocomplete="off" spellcheck="false">
+              <p class="row-desc">Optional space-separated apt packages. Leave blank for a minimal server.</p>
+              <small id="extraPackagesWarn" class="warn"></small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-security">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">Security</h2>
+            <p class="card-desc">Applies sysctl and temp mount hardening, 200 MB persistent journald, logrotate, NTP sync, PAM pwquality/faillock, and key-only OpenSSH.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="stack">
+            <div class="field">
+              <label class="field-label" for="sshAllowUsers">SSH AllowUsers</label>
+              <input type="text" id="sshAllowUsers" placeholder="root debian" autocomplete="off" spellcheck="false">
+              <p class="row-desc">Optional space-separated usernames. Leave blank to skip.</p>
+              <small id="sshAllowUsersWarn" class="warn"></small>
+            </div>
+            <hr class="divider">
+            <div class="switch-row">
+              <div class="switch-info">
+                <div class="switch-title-line">
+                  <img class="logo" src="assets/fail2ban.png" alt="" width="20" height="20">
+                  <label class="switch-label" for="enableFail2ban">fail2ban</label>
+                </div>
+                <p class="row-desc">Bans repeated SSH failures using the systemd journal backend.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="enableFail2ban">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div class="switch-info">
+                <div class="switch-title-line">
+                  <img class="logo" src="assets/auditd.png" alt="" width="20" height="20">
+                  <label class="switch-label" for="enableAuditd">auditd</label>
+                  <span class="tip">
+                    <button type="button" class="tip-btn" aria-label="About auditd rules" aria-describedby="tip-auditd">?</button>
+                    <span class="tip-box" id="tip-auditd" role="tooltip">Logs writes to passwd, group, shadow, sudoers, sshd_config, PAM, cron, ld.so.preload, nftables.conf, systemd units, custom binaries, and 64-bit kernel module syscalls.</span>
+                  </span>
+                </div>
+                <p class="row-desc">Writes baseline file and syscall audit rules.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="enableAuditd">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div class="switch-info">
+                <div class="switch-title-line">
+                  <svg class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                  <label class="switch-label" for="enableAide">AIDE file integrity monitoring</label>
+                  <span class="tip">
+                    <button type="button" class="tip-btn" aria-label="About AIDE" aria-describedby="tip-aide">?</button>
+                    <span class="tip-box" id="tip-aide" role="tooltip">Watches auth files, SSH, sudoers, systemd, cron, firewall, proxy configs, and /usr/local/bin. Builds the baseline on boot and runs daily at 05:15.</span>
+                  </span>
+                </div>
+                <p class="row-desc">Checks sensitive files and binaries for changes once a day.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="enableAide">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <div class="switch-info">
+                <div class="switch-title-line">
+                  <svg class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="m8.5 11 1.7 1.7 3.3-3.4"/></svg>
+                  <label class="switch-label" for="enableServerAudit">Scheduled <code>server-audit</code></label>
+                  <span class="tip">
+                    <button type="button" class="tip-btn" aria-label="About scheduled server-audit" aria-describedby="tip-sa">?</button>
+                    <span class="tip-box" id="tip-sa" role="tooltip">Installs SHA-256 verified audit.sh from ametysti/server-audit, saves reports root-only under /var/log/server-audit, and sends alerts on changes when Alerts is enabled. Never runs --fix.</span>
+                  </span>
+                </div>
+                <p class="row-desc">Runs read-only daily security audits (with <code>--changes-only</code>).</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="enableServerAudit">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div id="serverAuditOpts" class="collapse is-collapsed" aria-hidden="true">
+              <div class="collapse-inner">
+                <div class="sub-group">
+                  <div class="switch-row switch-row-compact">
+                    <label class="switch-label" for="serverAuditWeekly">Weekly CVE &amp; upstream version check</label>
+                    <label class="switch">
+                      <input type="checkbox" id="serverAuditWeekly" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-firewall">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">Firewall &amp; CDN</h2>
+            <p class="card-desc">Default-drop IPv4/IPv6 nftables rules with optional CDN allowlists. Purges pre-installed ufw.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="enableNftables" checked aria-label="Enable nftables firewall">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div id="nftOpts" class="card-body collapse is-settled">
+          <div class="collapse-inner">
+            <div class="stack">
+              <div class="switch-row">
+                <div class="switch-info">
+                  <div class="switch-title-line">
+                    <label class="switch-label" for="allowPublicSsh">Public SSH (TCP 22)</label>
+                  </div>
+                  <p class="row-desc">Accept SSH connections from any IPv4 or IPv6 address.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="allowPublicSsh">
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <small id="sshLockoutWarn" class="warn warn-banner"></small>
+              <small id="sshFail2banHint" class="warn"></small>
+              <hr class="divider">
+              <div class="field">
+                <div class="field-label-line">
+                  <span class="field-label">CDN providers</span>
+                  <span class="tip">
+                    <button type="button" class="tip-btn" aria-label="About CDN IP lists" aria-describedby="tip-cdns">?</button>
+                    <span class="tip-box" id="tip-cdns" role="tooltip">Fetches official IPv4 and IPv6 lists from each selected provider. Fastly, CloudFront, and Gcore JSON feeds add jq automatically.</span>
+                  </span>
+                </div>
+                <div class="provider-grid" role="group" aria-label="CDN providers">
+                  <label class="choice-tile">
+                    <input type="checkbox" id="cdnCloudflare" checked>
+                    <img class="logo" src="assets/cloudflare.jpg" alt="" width="20" height="20">
+                    <span>Cloudflare</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="cdnBunny">
+                    <img class="logo" src="assets/bunny.png" alt="" width="20" height="20">
+                    <span>Bunny</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="cdnFastly">
+                    <img class="logo" src="assets/fastly.png" alt="" width="20" height="20">
+                    <span>Fastly</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="cdnCloudfront">
+                    <img class="logo logo-light-bg" src="assets/cloudfront.png" alt="" width="20" height="20">
+                    <span>CloudFront</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="cdnGcore">
+                    <img class="logo" src="assets/gcore.png" alt="" width="20" height="20">
+                    <span>Gcore</span>
+                  </label>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field-label" for="customV4">Custom IPv4 / CIDRs</label>
+                  <input type="text" id="customV4" placeholder="203.0.113.10, 198.51.100.0/24" autocomplete="off" spellcheck="false">
+                  <small id="customV4Warn" class="warn"></small>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="customV6">Custom IPv6 / CIDRs</label>
+                  <input type="text" id="customV6" placeholder="2001:db8::/32" autocomplete="off" spellcheck="false">
+                  <small id="customV6Warn" class="warn"></small>
+                </div>
+              </div>
+              <div class="ports-row">
+                <div class="field">
+                  <div class="field-label-line">
+                    <span class="field-label">Allowed ports</span>
+                    <span class="tip">
+                      <button type="button" class="tip-btn" aria-label="About allowed ports" aria-describedby="tip-ports">?</button>
+                      <span class="tip-box" id="tip-ports" role="tooltip">Cloudflare supports standard HTTP/HTTPS proxy ports plus custom ports via Origin Rules. Bunny, Fastly, CloudFront, and Gcore support custom TCP origin ports. CDNs reach origins over TCP; enable 443/UDP only for direct HTTP/3 (QUIC) or custom CIDRs.</span>
+                    </span>
+                  </div>
+                  <div class="seg-picker">
+                    <label class="seg-cell"><input type="checkbox" id="port80" checked>80/TCP</label>
+                    <label class="seg-cell"><input type="checkbox" id="port443" checked>443/TCP</label>
+                    <label class="seg-cell"><input type="checkbox" id="port443Udp">443/UDP</label>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="customTcpPorts">Extra TCP ports</label>
+                  <input type="text" id="customTcpPorts" placeholder="8080, 8443" autocomplete="off" spellcheck="false">
+                  <small id="customTcpPortsWarn" class="warn"></small>
+                </div>
+              </div>
+              <small id="portsWarn" class="warn"></small>
+              <div id="cdnRealIpRow" class="collapse is-settled">
+                <div class="collapse-inner">
+                  <div class="switch-row">
+                    <div class="switch-info">
+                      <div class="switch-title-line">
+                        <label class="switch-label" for="syncCdnRealIp">Sync real-IP config to proxy</label>
+                        <span class="tip">
+                          <button type="button" class="tip-btn" aria-label="About real-IP sync" aria-describedby="tip-realip">?</button>
+                          <span class="tip-box" id="tip-realip" role="tooltip">Writes allowlisted CIDRs into /etc/haproxy/cdn-ips.lst, Nginx set_real_ip_from (CF-Connecting-IP for Cloudflare alone, Fastly-Client-IP for Fastly alone, otherwise X-Forwarded-For), or Caddy trusted_proxies.</span>
+                        </span>
+                      </div>
+                      <p class="row-desc">Pass client IPs through to HAProxy, Nginx, or Caddy.</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="syncCdnRealIp" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div id="cdnScheduleOpts" class="collapse is-settled">
+                <div class="collapse-inner">
+                  <div class="stack">
+                    <div class="grid-2">
+                      <div class="field">
+                        <label class="field-label" for="cdnSchedule">Refresh schedule</label>
+                        <select id="cdnSchedule">
+                          <option value="hourly">Hourly</option>
+                          <option value="every_n_hours" selected>Every N hours</option>
+                          <option value="daily">Daily</option>
+                          <option value="weekly">Weekly</option>
+                          <option value="boot_only">Boot only</option>
+                        </select>
+                      </div>
+                      <div id="cdnEveryHoursOpts">
+                        <div class="field">
+                          <label class="field-label" for="cdnEveryHours">Interval (hours)</label>
+                          <input type="number" id="cdnEveryHours" value="6" min="2" max="12">
+                        </div>
+                      </div>
+                      <div id="cdnTimeOpts" class="hidden">
+                        <div class="field">
+                          <label class="field-label" for="cdnTime">Time (<span id="cdnTzLabel">UTC</span>)</label>
+                          <input type="time" id="cdnTime" value="03:00">
+                        </div>
+                      </div>
+                    </div>
+                    <div id="cdnDaysOpts" class="collapse is-collapsed" aria-hidden="true">
+                      <div class="collapse-inner">
+                        <div class="stack">
+                          <div class="day-picker">
+                            <label class="day-cell"><input type="checkbox" name="cdnDay" value="Mon">Mon</label>
+                            <label class="day-cell"><input type="checkbox" name="cdnDay" value="Tue">Tue</label>
+                            <label class="day-cell"><input type="checkbox" name="cdnDay" value="Wed">Wed</label>
+                            <label class="day-cell"><input type="checkbox" name="cdnDay" value="Thu">Thu</label>
+                            <label class="day-cell"><input type="checkbox" name="cdnDay" value="Fri">Fri</label>
+                            <label class="day-cell"><input type="checkbox" name="cdnDay" value="Sat">Sat</label>
+                            <label class="day-cell"><input type="checkbox" name="cdnDay" value="Sun" checked>Sun</label>
+                          </div>
+                          <small id="cdnDaysWarn" class="warn"></small>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-tailscale">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">
+              <img class="logo" src="assets/tailscale.png" alt="" width="20" height="20">
+              <span>Tailscale</span>
+            </h2>
+            <p class="card-desc">Installs Tailscale on UDP 41641 for private SSH and metrics access.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="installTailscale" checked aria-label="Install Tailscale">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div id="tsOpts" class="card-body collapse is-settled">
+          <div class="collapse-inner">
+            <div class="stack">
+              <div class="field">
+                <label class="field-label" for="tsAuthKey">Auth key</label>
+                <input type="text" id="tsAuthKey" placeholder="tskey-..." autocomplete="off" spellcheck="false">
+                <p class="row-desc">Optional. Leave blank to run <code>tailscale up</code> manually.</p>
+              </div>
+              <div class="switch-row">
+                <div class="switch-info">
+                  <div class="switch-title-line">
+                    <label class="switch-label" for="tsSsh">Tailscale SSH</label>
+                  </div>
+                  <p class="row-desc">Passes <code>--ssh</code> when joining the tailnet.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="tsSsh" checked>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="switch-row">
+                <div class="switch-info">
+                  <div class="switch-title-line">
+                    <label class="switch-label" for="tsDisableForwarding">Disable SSH forwarding</label>
+                    <span class="tip">
+                      <button type="button" class="tip-btn" aria-label="About Tailscale SSH forwarding" aria-describedby="tip-ts-fwd">?</button>
+                      <span class="tip-box" id="tip-ts-fwd" role="tooltip">Sets TS_SSH_DISABLE_FORWARDING=1 in /etc/default/tailscaled to block TCP and agent forwarding.</span>
+                    </span>
+                  </div>
+                  <p class="row-desc">Blocks port and agent forwarding on Tailscale SSH.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="tsDisableForwarding" checked>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="switch-row">
+                <div class="switch-info">
+                  <div class="switch-title-line">
+                    <label class="switch-label" for="tsStrictFirewall">Restrict <code>tailscale0</code></label>
+                    <span class="tip">
+                      <button type="button" class="tip-btn" aria-label="About tailscale0 firewall rules" aria-describedby="tip-ts-fw">?</button>
+                      <span class="tip-box" id="tip-ts-fw" role="tooltip">Allows only TCP 22, optional TCP 9100 for node_exporter, optional tailnet database ports, and rate-limited ICMP on tailscale0 instead of accepting all tailnet traffic.</span>
+                    </span>
+                  </div>
+                  <p class="row-desc">Limit <code>tailscale0</code> ingress to SSH, metrics, selected databases, and ICMP.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="tsStrictFirewall" checked>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-web">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">Web stack</h2>
+            <p class="card-desc">Reverse proxy with TLS 1.3 and systemd sandboxing, plus optional HTTP caching.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="stack">
+            <div class="choice-grid" role="radiogroup" aria-label="Reverse proxy">
+              <label class="choice-tile">
+                <input type="radio" name="webServer" value="haproxy" checked>
+                <img class="logo logo-light-bg" src="assets/haproxy.png" alt="" width="20" height="20">
+                <span>HAProxy</span>
+              </label>
+              <label class="choice-tile">
+                <input type="radio" name="webServer" value="nginx">
+                <img class="logo" src="assets/nginx.png" alt="" width="20" height="20">
+                <span>Nginx</span>
+              </label>
+              <label class="choice-tile">
+                <input type="radio" name="webServer" value="caddy">
+                <img class="logo" src="assets/caddy.png" alt="" width="20" height="20">
+                <span>Caddy</span>
+              </label>
+              <label class="choice-tile">
+                <input type="radio" name="webServer" value="none">
+                <span>None</span>
+              </label>
+            </div>
+            <div id="haproxyOpts" class="collapse is-settled">
+              <div class="collapse-inner">
+                <div class="stack">
+                  <div class="field">
+                    <label class="field-label" for="haproxyVersion">Branch</label>
+                    <select id="haproxyVersion">
+                      <option value="3.5">3.5 (Debian 13)</option>
+                      <option value="3.4" selected>3.4 (LTS, Debian 13)</option>
+                      <option value="3.3">3.3 (Debian 13)</option>
+                      <option value="3.2">3.2 (LTS, Debian 12/13)</option>
+                      <option value="3.0">3.0 (LTS, Debian 12)</option>
+                    </select>
+                  </div>
+                  <p class="note">Uses <code>haproxy.debian.net</code> (falls back to 3.2 LTS on Debian 12) or <code>ppa:vbernat</code> on Ubuntu.</p>
+                </div>
+              </div>
+            </div>
+            <div id="nginxOpts" class="collapse is-collapsed" aria-hidden="true">
+              <div class="collapse-inner">
+                <div class="stack">
+                  <div class="field">
+                    <label class="field-label" for="nginxBranch">Branch</label>
+                    <select id="nginxBranch">
+                      <option value="mainline" selected>Mainline (1.31.11)</option>
+                      <option value="stable">Stable (1.30.9)</option>
+                    </select>
+                  </div>
+                  <p class="note">Uses official <code>nginx.org</code> packages, falling back to the distro package if unavailable.</p>
+                </div>
+              </div>
+            </div>
+            <div id="caddyOpts" class="collapse is-collapsed" aria-hidden="true">
+              <div class="collapse-inner">
+                <p class="note">Installs Caddy <span id="caddyVerLabel">2.11.9</span> from GitHub releases (SHA-512 verified) with admin on <code>localhost:2019</code>.</p>
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="switch-row">
+              <div class="switch-info">
+                <div class="switch-title-line">
+                  <img class="logo logo-light-bg" src="assets/vinyl.svg" alt="" width="20" height="20">
+                  <label class="switch-label" for="installVinyl">Vinyl Cache <span id="vinylVerLabel">9.1.1</span></label>
+                  <span class="tip">
+                    <button type="button" class="tip-btn" aria-label="About Vinyl Cache" aria-describedby="tip-vinyl">?</button>
+                    <span class="tip-box" id="tip-vinyl" role="tooltip">Builds from SHA-256 verified source if no apt package exists, then purges build-only deps. Listens on 127.0.0.1:6081, plus /var/lib/haproxy/vinyl.sock with HAProxy.</span>
+                  </span>
+                </div>
+                <p class="row-desc">HTTP cache on <code>127.0.0.1:6081</code> (and HAProxy Unix socket when HAProxy is selected).</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="installVinyl">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div id="vinylOpts" class="collapse is-collapsed" aria-hidden="true">
+              <div class="collapse-inner">
+                <div class="sub-group">
+                  <div class="field">
+                    <label class="field-label" for="vinylCacheMb">Malloc cache size (MB)</label>
+                    <input type="number" id="vinylCacheMb" value="256" min="64" max="65536">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-databases">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">Databases</h2>
+            <p class="card-desc">PostgreSQL, MariaDB, and ClickHouse on active security-supported branches. Loopback-only by default.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="stack">
+            <span class="group-label">Install</span>
+            <div class="choice-grid choice-grid-3" role="group" aria-label="Databases">
+              <label class="choice-tile">
+                <input type="checkbox" id="installPostgres">
+                <svg class="db-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+                <span>PostgreSQL</span>
+              </label>
+              <label class="choice-tile">
+                <input type="checkbox" id="installMariadb">
+                <svg class="db-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+                <span>MariaDB</span>
+              </label>
+              <label class="choice-tile">
+                <input type="checkbox" id="installClickhouse">
+                <svg class="db-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V7"/><path d="M8 20V4"/><path d="M12 20V4"/><path d="M16 20V4"/><path d="M20 14v-4"/></svg>
+                <span>ClickHouse</span>
+              </label>
+            </div>
+            <div id="dbOpts" class="collapse is-collapsed" aria-hidden="true">
+              <div class="collapse-inner">
+                <div class="stack">
+                  <div class="sub-section">
+                    <span class="sub-section-title">Versions</span>
+                    <div class="stack db-versions">
+                      <div id="pgVersionRow" class="collapse is-collapsed" aria-hidden="true">
+                        <div class="collapse-inner">
+                          <div class="db-version-row">
+                            <label class="field-label" for="pgVersion">PostgreSQL</label>
+                            <select id="pgVersion">
+                              <option value="19" selected>19 (Current, 19.0, EOL 2031-11)</option>
+                              <option value="18">18 (18.7, EOL 2030-11)</option>
+                              <option value="17">17 (17.12, EOL 2029-11)</option>
+                              <option value="16">16 (16.16, EOL 2028-11)</option>
+                              <option value="15">15 (15.20, EOL 2027-11)</option>
+                              <option value="distro">Distro default (OS repo)</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <div id="mariadbVersionRow" class="collapse is-collapsed" aria-hidden="true">
+                        <div class="collapse-inner">
+                          <div class="db-version-row">
+                            <label class="field-label" for="mariadbVersion">MariaDB</label>
+                            <select id="mariadbVersion">
+                              <option value="12.3" selected>12.3 (LTS, 12.3.4, EOL 2029-06)</option>
+                              <option value="11.8">11.8 (LTS, 11.8.10, EOL 2028-06)</option>
+                              <option value="11.4">11.4 (LTS, 11.4.14, EOL 2029-05)</option>
+                              <option value="10.11">10.11 (LTS, 10.11.20, EOL 2028-02)</option>
+                              <option value="distro">Distro default (OS repo)</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <div id="clickhouseVersionRow" class="collapse is-collapsed" aria-hidden="true">
+                        <div class="collapse-inner">
+                          <div class="db-version-row">
+                            <label class="field-label" for="clickhouseVersion">ClickHouse</label>
+                            <select id="clickhouseVersion">
+                              <option value="26.12" data-track="stable">26.12 (Stable, 26.12.8.12)</option>
+                              <option value="26.11" data-track="stable">26.11 (Stable, 26.11.32.9)</option>
+                              <option value="26.10" data-track="stable">26.10 (Stable, 26.10.41.13)</option>
+                              <option value="26.8" data-track="lts" selected>26.8 (LTS, 26.8.77.10)</option>
+                              <option value="26.3" data-track="lts">26.3 (LTS, 26.3.85.2)</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sub-section">
+                    <span class="sub-section-title">Access &amp; TLS</span>
+                    <div class="stack">
+                      <div class="field">
+                        <label class="field-label" for="dbBind">Network access</label>
+                        <select id="dbBind">
+                          <option value="loopback" selected>Loopback only</option>
+                          <option value="tailnet">Tailscale only (tailscale0)</option>
+                          <option value="custom">Custom CIDRs from Firewall</option>
+                        </select>
+                        <small id="dbBindWarn" class="warn"></small>
+                      </div>
+                      <div class="switch-row" id="dbTlsRow">
+                        <div class="switch-info">
+                          <div class="switch-title-line">
+                            <label class="switch-label" id="dbTlsLabel" for="dbTls">TLS 1.3</label>
+                            <span class="tip" id="dbTlsTip">
+                              <button type="button" class="tip-btn" aria-label="About database TLS" aria-describedby="tip-db-tls">?</button>
+                              <span class="tip-box" id="tip-db-tls" role="tooltip">Generates a self-signed cert on boot. Replace it with a trusted cert before exposing a database beyond loopback.</span>
+                            </span>
+                          </div>
+                          <p class="row-desc" id="dbTlsDesc">Self-signed cert on first boot; uses X25519MLKEM768 where OpenSSL 3.5+ supports it.</p>
+                        </div>
+                        <label class="switch">
+                          <input type="checkbox" id="dbTls" checked>
+                          <span class="switch-track" aria-hidden="true"></span>
+                        </label>
+                      </div>
+                      <small id="dbTlsWarn" class="warn warn-banner"></small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-monitoring">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">
+              <img class="logo" src="assets/prometheus.png" alt="" width="20" height="20">
+              <span>Prometheus <code>node_exporter</code></span>
+            </h2>
+            <p class="card-desc">Dual-stack metrics on <code>:9100</code>, SHA-256 verified and sandboxed with <code>DynamicUser</code>.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="installNodeExporter" aria-label="Install Prometheus node_exporter">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="card" id="sec-backups">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">Encrypted backups (restic)</h2>
+            <p class="card-desc">Encrypted restic backups to S3, B2, GCS, Azure, SFTP, or REST with retention and restore checks.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="enableRestic" aria-label="Enable encrypted restic backups">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div id="resticOpts" class="card-body collapse is-collapsed" aria-hidden="true">
+          <div class="collapse-inner">
+            <div class="stack">
+              <div class="sub-section">
+                <span class="sub-section-title">Repository</span>
+                <div class="stack">
+                  <div class="grid-2">
+                    <div class="field">
+                      <label class="field-label" for="resticBackend">Storage backend</label>
+                      <select id="resticBackend">
+                        <option value="s3" selected>S3 / S3-compatible</option>
+                        <option value="b2">Backblaze B2</option>
+                        <option value="gcs">Google Cloud Storage</option>
+                        <option value="azure">Azure Blob</option>
+                        <option value="sftp">SFTP</option>
+                        <option value="rest">REST server</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="resticRepo">Repository URL <span class="req" aria-hidden="true">*</span></label>
+                      <input type="text" id="resticRepo" placeholder="s3:s3.amazonaws.com/my-bucket/server" aria-required="true" autocomplete="off" spellcheck="false">
+                      <small id="resticRepoWarn" class="warn"></small>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="resticPassword">Repository password <span class="req" aria-hidden="true">*</span></label>
+                    <div class="input-row">
+                      <input type="password" id="resticPassword" class="mono" placeholder="YOUR_RESTIC_REPO_PASSWORD" autocomplete="new-password" spellcheck="false">
+                      <button type="button" class="btn icon-btn" id="toggleResticPass" aria-label="Reveal repository password" aria-pressed="false">
+                        <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                        <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 4"/><path d="M6.3 6.8A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.6 10.6 0 0 0 3.6-.6"/></svg>
+                      </button>
+                      <button type="button" class="btn" id="copyResticPass">Copy</button>
+                      <button type="button" class="btn" id="regenResticPass">Generate</button>
+                    </div>
+                    <p class="row-desc">Leave blank to set in <code>/etc/restic-backup.env</code> after boot.</p>
+                    <small id="resticPasswordWarn" class="warn"></small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub-section">
+                <span class="sub-section-title">Backend credentials</span>
+                <div class="stack">
+                  <div id="resticEnvRows" class="stack env-rows"></div>
+                  <div class="row-actions">
+                    <button type="button" class="btn row-btn" id="addResticEnv" data-action="add" data-target="env">+ Add variable</button>
+                    <label class="inline-check"><input type="checkbox" id="resticRawEnvToggle"> Show / edit raw env</label>
+                  </div>
+                  <datalist id="resticEnvSuggestions"></datalist>
+                  <div id="resticRawEnvWrap" class="collapse is-collapsed" aria-hidden="true">
+                    <div class="collapse-inner">
+                      <div class="field">
+                        <label class="field-label" for="resticRawEnv">Raw env (<code>KEY=VALUE</code> per line, mirrors the fields above)</label>
+                        <textarea id="resticRawEnv" rows="4" class="mono" placeholder="AWS_DEFAULT_REGION=us-east-1" spellcheck="false"></textarea>
+                      </div>
+                    </div>
+                  </div>
+                  <p id="resticBackendHint" class="row-desc"></p>
+                  <p class="row-desc">Empty values are omitted. Stored root-only in <code>/etc/restic-backup.env</code>. Variable names are editable.</p>
+                  <small id="resticExtraEnvWarn" class="warn"></small>
+                </div>
+              </div>
+
+              <div class="sub-section">
+                <span class="sub-section-title">Paths &amp; excludes</span>
+                <div class="stack">
+                  <div class="field">
+                    <span class="field-label">Quick paths</span>
+                    <div class="chip-row" id="resticQuickPaths" role="group" aria-label="Quick backup paths">
+                      <button type="button" class="chip" data-path="/etc">/etc</button>
+                      <button type="button" class="chip" data-path="/root">/root</button>
+                      <button type="button" class="chip" data-path="/home">/home</button>
+                      <button type="button" class="chip" data-path="/var/www">/var/www</button>
+                      <button type="button" class="chip" data-path="/srv">/srv</button>
+                      <button type="button" class="chip" data-path="/opt">/opt</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">Backup paths</span>
+                    <div id="resticSourceRows" class="stack env-rows"></div>
+                    <div class="row-actions">
+                      <button type="button" class="btn row-btn" id="addResticSource" data-action="add" data-target="source">+ Add path</button>
+                      <span id="resticDbBadge" class="auto-badge hidden">+ /var/backups/cloud-init-db (auto DB dumps)</span>
+                    </div>
+                    <small id="resticSourcesWarn" class="warn"></small>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">Exclude patterns</span>
+                    <div id="resticExcludeRows" class="stack env-rows"></div>
+                    <div class="row-actions">
+                      <button type="button" class="btn row-btn" id="addResticExclude" data-action="add" data-target="exclude">+ Add exclude</button>
+                    </div>
+                    <small id="resticExcludeWarn" class="warn"></small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub-section">
+                <span class="sub-section-title">Schedule &amp; retention</span>
+                <div class="stack">
+                  <div class="grid-2">
+                    <div class="field">
+                      <label class="field-label" for="resticSchedule">Schedule</label>
+                      <select id="resticSchedule">
+                        <option value="daily" selected>Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="every_n_hours">Every N hours</option>
+                        <option value="boot_only">On boot only</option>
+                      </select>
+                    </div>
+                    <div id="resticTimeOpts">
+                      <div class="field">
+                        <label class="field-label" for="resticTime">Time (<span id="resticTzLabel">UTC</span>)</label>
+                        <input type="time" id="resticTime" value="03:30">
+                      </div>
+                    </div>
+                    <div id="resticEveryHoursOpts" class="hidden">
+                      <div class="field">
+                        <label class="field-label" for="resticEveryHours">Interval (hours)</label>
+                        <input type="number" id="resticEveryHours" value="6" min="1" max="24">
+                      </div>
+                    </div>
+                  </div>
+                  <div id="resticDaysOpts" class="collapse is-collapsed" aria-hidden="true">
+                    <div class="collapse-inner">
+                      <div class="stack">
+                        <div class="day-picker">
+                          <label class="day-cell"><input type="checkbox" name="resticDay" value="Mon">Mon</label>
+                          <label class="day-cell"><input type="checkbox" name="resticDay" value="Tue">Tue</label>
+                          <label class="day-cell"><input type="checkbox" name="resticDay" value="Wed">Wed</label>
+                          <label class="day-cell"><input type="checkbox" name="resticDay" value="Thu">Thu</label>
+                          <label class="day-cell"><input type="checkbox" name="resticDay" value="Fri">Fri</label>
+                          <label class="day-cell"><input type="checkbox" name="resticDay" value="Sat">Sat</label>
+                          <label class="day-cell"><input type="checkbox" name="resticDay" value="Sun" checked>Sun</label>
+                        </div>
+                        <small id="resticDaysWarn" class="warn"></small>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grid-4">
+                    <div class="field">
+                      <label class="field-label" for="resticKeepDaily">Keep daily</label>
+                      <input type="number" id="resticKeepDaily" value="7" min="0" max="365">
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="resticKeepWeekly">Keep weekly</label>
+                      <input type="number" id="resticKeepWeekly" value="4" min="0" max="52">
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="resticKeepMonthly">Keep monthly</label>
+                      <input type="number" id="resticKeepMonthly" value="6" min="0" max="120">
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="resticKeepYearly">Keep yearly</label>
+                      <input type="number" id="resticKeepYearly" value="1" min="0" max="10">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub-section">
+                <span class="sub-section-title">Verification &amp; binary</span>
+                <div class="stack">
+                  <div class="switch-row">
+                    <div class="switch-info">
+                      <div class="switch-title-line">
+                        <label class="switch-label" for="resticCheck">Integrity check</label>
+                      </div>
+                      <p class="row-desc">Runs <code>restic check --read-data-subset=1%</code> after each backup.</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="resticCheck" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <div class="switch-row">
+                    <div class="switch-info">
+                      <div class="switch-title-line">
+                        <label class="switch-label" for="resticRestoreTest">Isolated restore test</label>
+                        <span class="tip">
+                          <button type="button" class="tip-btn" aria-label="About isolated restore test" aria-describedby="tip-restic-rt">?</button>
+                          <span class="tip-box" id="tip-restic-rt" role="tooltip">Restores /etc/passwd into a temporary 0700 directory after each backup, deletes it immediately, and stamps last_restore_test_result in /var/lib/restic/backup-evidence.json for server-audit.</span>
+                        </span>
+                      </div>
+                      <p class="row-desc">Verifies snapshots can actually be restored and attests result in <code>backup-evidence.json</code>.</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="resticRestoreTest" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <div class="switch-row">
+                    <div class="switch-info">
+                      <div class="switch-title-line">
+                        <label class="switch-label" for="resticUpstream">Latest upstream binary <span id="resticVerLabel">0.20.0</span></label>
+                        <span class="tip">
+                          <button type="button" class="tip-btn" aria-label="About restic binary" aria-describedby="tip-restic-ver">?</button>
+                          <span class="tip-box" id="tip-restic-ver" role="tooltip">Downloads the latest restic release from GitHub, verifies its SHA-256 against the upstream SHA256SUMS file, extracts with a temporary bzip2 install (purged afterwards), and falls back to the distro restic package if verification fails.</span>
+                        </span>
+                      </div>
+                      <p class="row-desc">SHA-256 verified release binary with distro package fallback.</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="resticUpstream" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <small id="resticWarn" class="warn warn-banner"></small>
+              <p class="note">Cloud-init user-data is visible in your host panel. Leave credentials blank if you prefer to write <code>/etc/restic-backup.env</code> on the server.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-alerts">
+        <div class="card-head">
+          <div class="card-head-text">
+            <h2 class="card-title">Alerts</h2>
+            <p class="card-desc">Systemd timer for disk, inode, RAM, load, failed unit, OOM, reboot, and SSH login alerts. Also receives backup and <code>server-audit</code> notifications.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="enableAlerts" aria-label="Enable alerts">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div id="alertsOpts" class="card-body collapse is-collapsed" aria-hidden="true">
+          <div class="collapse-inner">
+            <div class="stack">
+              <div class="sub-section">
+                <span class="sub-section-title">Channels</span>
+                <div class="channel-grid" role="group" aria-label="Notification channels">
+                  <label class="choice-tile">
+                    <input type="checkbox" id="notifyBark" checked>
+                    <img class="logo" src="assets/bark.png" alt="" width="20" height="20">
+                    <span>Bark</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="notifyNtfy">
+                    <span>ntfy</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="notifyDiscord">
+                    <span>Discord</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="notifyTelegram">
+                    <span>Telegram</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="notifyGotify">
+                    <span>Gotify</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="notifyPushover">
+                    <span>Pushover</span>
+                  </label>
+                  <label class="choice-tile">
+                    <input type="checkbox" id="notifyWebhook">
+                    <span>Webhook</span>
+                  </label>
+                </div>
+                <small id="alertsChannelWarn" class="warn warn-banner"></small>
+
+                <div id="barkChannelOpts" class="collapse is-settled">
+                  <div class="collapse-inner">
+                    <div class="channel-block">
+                      <span class="channel-block-title">Bark</span>
+                      <div class="grid-2">
+                        <div class="field">
+                          <label class="field-label" for="barkEndpoint">Endpoint</label>
+                          <input type="text" id="barkEndpoint" value="https://api.day.app/push" spellcheck="false">
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="barkKey">Device key</label>
+                          <input type="text" id="barkKey" placeholder="YOUR_BARK_DEVICE_KEY" autocomplete="off" spellcheck="false">
+                        </div>
+                      </div>
+                      <div class="switch-row switch-row-compact">
+                        <label class="switch-label" for="barkEncrypt">AES-256-CBC encryption</label>
+                        <label class="switch">
+                          <input type="checkbox" id="barkEncrypt" checked>
+                          <span class="switch-track" aria-hidden="true"></span>
+                        </label>
+                      </div>
+                      <div id="barkEncOpts" class="collapse is-settled">
+                        <div class="collapse-inner">
+                          <div class="sub-group">
+                            <div class="field">
+                              <label class="field-label" for="barkEncKey">AES-256 key (32 bytes)</label>
+                              <div class="input-row">
+                                <input type="text" id="barkEncKey" class="mono" maxlength="32" autocomplete="off" spellcheck="false">
+                                <button type="button" class="btn" id="copyEncKey">Copy</button>
+                              </div>
+                            </div>
+                            <div class="field">
+                              <label class="field-label" for="barkEncIV">IV (16 bytes)</label>
+                              <div class="input-row">
+                                <input type="text" id="barkEncIV" class="mono" maxlength="16" autocomplete="off" spellcheck="false">
+                                <button type="button" class="btn" id="copyEncIV">Copy</button>
+                                <button type="button" class="btn" id="regenEnc">Regenerate</button>
+                              </div>
+                            </div>
+                            <p id="barkEncValidation" class="note"></p>
+                            <p class="note">Bark app: <code>AES256</code>, <code>CBC</code>, <code>pkcs7</code>.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="ntfyChannelOpts" class="collapse is-collapsed" aria-hidden="true">
+                  <div class="collapse-inner">
+                    <div class="channel-block">
+                      <span class="channel-block-title">ntfy</span>
+                      <div class="grid-2">
+                        <div class="field">
+                          <label class="field-label" for="ntfyUrl">Topic URL</label>
+                          <input type="text" id="ntfyUrl" placeholder="https://ntfy.sh/my-server-topic" autocomplete="off" spellcheck="false">
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="ntfyToken">Access token (optional)</label>
+                          <div class="env-val-wrap">
+                            <input type="password" id="ntfyToken" class="mono" placeholder="tk_..." autocomplete="new-password" spellcheck="false">
+                            <button type="button" class="btn icon-btn" data-action="toggle-secret" data-target="ntfyToken" aria-pressed="false" aria-label="Reveal token">
+                              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                              <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 4"/><path d="M6.3 6.8A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.6 10.6 0 0 0 3.6-.6"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="discordChannelOpts" class="collapse is-collapsed" aria-hidden="true">
+                  <div class="collapse-inner">
+                    <div class="channel-block">
+                      <span class="channel-block-title">Discord</span>
+                      <div class="field">
+                        <label class="field-label" for="discordWebhook">Webhook URL</label>
+                        <div class="env-val-wrap">
+                          <input type="password" id="discordWebhook" class="mono" placeholder="https://discord.com/api/webhooks/..." autocomplete="new-password" spellcheck="false">
+                          <button type="button" class="btn icon-btn" data-action="toggle-secret" data-target="discordWebhook" aria-pressed="false" aria-label="Reveal webhook URL">
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 4"/><path d="M6.3 6.8A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.6 10.6 0 0 0 3.6-.6"/></svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="telegramChannelOpts" class="collapse is-collapsed" aria-hidden="true">
+                  <div class="collapse-inner">
+                    <div class="channel-block">
+                      <span class="channel-block-title">Telegram</span>
+                      <div class="grid-2">
+                        <div class="field">
+                          <label class="field-label" for="telegramBotToken">Bot token</label>
+                          <div class="env-val-wrap">
+                            <input type="password" id="telegramBotToken" class="mono" placeholder="123456:ABC..." autocomplete="new-password" spellcheck="false">
+                            <button type="button" class="btn icon-btn" data-action="toggle-secret" data-target="telegramBotToken" aria-pressed="false" aria-label="Reveal bot token">
+                              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                              <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 4"/><path d="M6.3 6.8A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.6 10.6 0 0 0 3.6-.6"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="telegramChatId">Chat ID</label>
+                          <input type="text" id="telegramChatId" class="mono" placeholder="-1001234567890" autocomplete="off" spellcheck="false">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="gotifyChannelOpts" class="collapse is-collapsed" aria-hidden="true">
+                  <div class="collapse-inner">
+                    <div class="channel-block">
+                      <span class="channel-block-title">Gotify</span>
+                      <div class="grid-2">
+                        <div class="field">
+                          <label class="field-label" for="gotifyUrl">Message URL</label>
+                          <input type="text" id="gotifyUrl" placeholder="https://gotify.example/message" autocomplete="off" spellcheck="false">
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="gotifyToken">App token</label>
+                          <div class="env-val-wrap">
+                            <input type="password" id="gotifyToken" class="mono" placeholder="A..." autocomplete="new-password" spellcheck="false">
+                            <button type="button" class="btn icon-btn" data-action="toggle-secret" data-target="gotifyToken" aria-pressed="false" aria-label="Reveal app token">
+                              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                              <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 4"/><path d="M6.3 6.8A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.6 10.6 0 0 0 3.6-.6"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="pushoverChannelOpts" class="collapse is-collapsed" aria-hidden="true">
+                  <div class="collapse-inner">
+                    <div class="channel-block">
+                      <span class="channel-block-title">Pushover</span>
+                      <div class="grid-2">
+                        <div class="field">
+                          <label class="field-label" for="pushoverToken">API token</label>
+                          <div class="env-val-wrap">
+                            <input type="password" id="pushoverToken" class="mono" placeholder="a..." autocomplete="new-password" spellcheck="false">
+                            <button type="button" class="btn icon-btn" data-action="toggle-secret" data-target="pushoverToken" aria-pressed="false" aria-label="Reveal API token">
+                              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                              <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 4"/><path d="M6.3 6.8A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.6 10.6 0 0 0 3.6-.6"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="pushoverUser">User key</label>
+                          <div class="env-val-wrap">
+                            <input type="password" id="pushoverUser" class="mono" placeholder="u..." autocomplete="new-password" spellcheck="false">
+                            <button type="button" class="btn icon-btn" data-action="toggle-secret" data-target="pushoverUser" aria-pressed="false" aria-label="Reveal user key">
+                              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                              <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 4"/><path d="M6.3 6.8A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.6 10.6 0 0 0 3.6-.6"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="webhookChannelOpts" class="collapse is-collapsed" aria-hidden="true">
+                  <div class="collapse-inner">
+                    <div class="channel-block">
+                      <span class="channel-block-title">Webhook</span>
+                      <div class="grid-2">
+                        <div class="field">
+                          <label class="field-label" for="webhookUrl">HTTPS URL</label>
+                          <input type="text" id="webhookUrl" placeholder="https://hooks.example/alerts" autocomplete="off" spellcheck="false">
+                        </div>
+                        <div class="field">
+                          <label class="field-label" for="webhookAuthHeader">Authorization header (optional)</label>
+                          <div class="env-val-wrap">
+                            <input type="password" id="webhookAuthHeader" class="mono" placeholder="Bearer ..." autocomplete="new-password" spellcheck="false">
+                            <button type="button" class="btn icon-btn" data-action="toggle-secret" data-target="webhookAuthHeader" aria-pressed="false" aria-label="Reveal Authorization header">
+                              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+                              <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A10.6 10.6 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.4 17.4 0 0 1-3.2 4"/><path d="M6.3 6.8A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.6 10.6 0 0 0 3.6-.6"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub-section">
+                <span class="sub-section-title">Health monitor</span>
+                <div class="grid-4">
+                  <div class="field">
+                    <label class="field-label" for="barkIntervalMin">Interval (min)</label>
+                    <input type="number" id="barkIntervalMin" value="5" min="1" max="60">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="barkMaxDisk">Max disk (%)</label>
+                    <input type="number" id="barkMaxDisk" value="85" min="10" max="99">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="barkMinRam">Min RAM (MB)</label>
+                    <input type="number" id="barkMinRam" value="100" min="16" max="65536">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="barkMaxLoad">Max 15m load</label>
+                    <input type="number" id="barkMaxLoad" value="2.0" min="0.1" step="0.1">
+                  </div>
+                </div>
+                <hr class="divider">
+                <div class="grid-2">
+                  <div class="switch-row switch-row-compact">
+                    <label class="switch-label" for="barkCheckServices">Failed systemd units</label>
+                    <label class="switch">
+                      <input type="checkbox" id="barkCheckServices" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <div class="switch-row switch-row-compact">
+                    <label class="switch-label" for="barkCheckOom">OOM kills</label>
+                    <label class="switch">
+                      <input type="checkbox" id="barkCheckOom" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <div class="switch-row switch-row-compact">
+                    <label class="switch-label" for="barkCheckReboot">Server reboots</label>
+                    <label class="switch">
+                      <input type="checkbox" id="barkCheckReboot" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <div class="switch-row switch-row-compact">
+                    <label class="switch-label" for="barkCheckSsh">SSH logins</label>
+                    <label class="switch">
+                      <input type="checkbox" id="barkCheckSsh" checked>
+                      <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <p class="note">Leave channel secrets blank if you prefer to fill <code>/etc/server-alerts.env</code> on the server after boot.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </form>
+    </div>
+
+    <aside id="outputPanel" class="output-section" aria-label="Generated configuration">
+      <div class="output-header">
+        <div class="mode-switch" role="group" aria-label="Output mode">
+          <button type="button" class="mode-btn" id="modeCloudInit" aria-pressed="true"><code>cloud-init.yaml</code></button>
+          <button type="button" class="mode-btn" id="modeExisting" aria-pressed="false">Existing server (<code>.sh</code>)</button>
+        </div>
+        <div class="output-actions">
+          <button type="button" class="btn btn-subtle" id="toggleWrap" aria-pressed="false" title="Toggle line wrapping">Wrap</button>
+          <button type="button" class="btn btn-primary" id="copyYaml">Copy</button>
+          <button type="button" class="btn" id="downloadYaml">Download</button>
+          <button type="button" class="btn" id="resetDefaults">Reset</button>
+        </div>
+      </div>
+      <div id="applyModulesBar" class="collapse is-collapsed" aria-hidden="true">
+        <div class="collapse-inner">
+          <div class="apply-bar">
+            <span class="field-label">Modules (leaves firewall, SSH, and proxy untouched)</span>
+            <div class="chip-row" id="applyModuleChips" role="group" aria-label="Standalone modules">
+              <button type="button" class="chip" data-module="alerts" aria-pressed="false">Alerts</button>
+              <button type="button" class="chip" data-module="restic" aria-pressed="false">Backups</button>
+              <button type="button" class="chip" data-module="databases" aria-pressed="false">Databases</button>
+              <button type="button" class="chip" data-module="serverAudit" aria-pressed="false">server-audit</button>
+              <button type="button" class="chip" data-module="nodeExporter" aria-pressed="false">node_exporter</button>
+              <button type="button" class="chip" data-module="aide" aria-pressed="false">AIDE</button>
+              <button type="button" class="chip" data-module="fail2ban" aria-pressed="false">fail2ban</button>
+              <button type="button" class="chip" data-module="auditd" aria-pressed="false">auditd</button>
+            </div>
+            <small id="applyModulesWarn" class="warn"></small>
+          </div>
+        </div>
+      </div>
+      <textarea id="output" rows="26" readonly spellcheck="false" wrap="off" aria-label="Generated configuration"></textarea>
+      <div class="output-footer">
+        <span id="outputMeta" class="output-meta"></span>
+        <span id="status" class="status" role="status" aria-live="polite"></span>
+      </div>
+    </aside>
+  </main>
+
+  <script src="js/validators.js" defer></script>
+  <script src="js/generator.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
