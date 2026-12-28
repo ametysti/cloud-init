@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-28",
   "haproxy": [
     {
       "branch": "3.5",
@@ -158,18 +158,18 @@
   "clickhouse": [
     {
       "branch": "26.12",
-      "latest": "26.12.8.12",
+      "latest": "26.12.10.4",
       "track": "stable",
       "lts": false,
-      "label": "26.12 (Stable, 26.12.8.12)",
+      "label": "26.12 (Stable, 26.12.10.4)",
       "default": false
     },
     {
       "branch": "26.11",
-      "latest": "26.11.32.9",
+      "latest": "26.11.33.32",
       "track": "stable",
       "lts": false,
-      "label": "26.11 (Stable, 26.11.32.9)",
+      "label": "26.11 (Stable, 26.11.33.32)",
       "default": false
     },
     {
@@ -182,23 +182,26 @@
     },
     {
       "branch": "26.8",
-      "latest": "26.8.77.10",
+      "latest": "26.8.79.8",
       "track": "lts",
       "lts": true,
-      "label": "26.8 (LTS, 26.8.77.10)",
+      "label": "26.8 (LTS, 26.8.79.8)",
       "default": true
     },
     {
       "branch": "26.3",
-      "latest": "26.3.85.2",
+      "latest": "26.3.86.10",
       "track": "lts",
       "lts": true,
-      "label": "26.3 (LTS, 26.3.85.2)",
+      "label": "26.3 (LTS, 26.3.86.10)",
       "default": false
     }
   ],
   "nodeExporter": {
     "latest": "1.13.1"
+  },
+  "serverAudit": {
+    "latest": "0.2.0"
   },
   "restic": {
     "latest": "0.20.0"
